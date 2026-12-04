@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d"><link rel="manifest" href="manifest.webmanifest">
+<title>ভাই ভাই এন্টারপ্রাইজ</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f3f5f4;color:#17211b}
+header{background:#14532d;color:white;padding:18px}header h1{font-size:22px;margin:0 0 5px}
+main{max-width:900px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+button{border:0;border-radius:8px;padding:10px 13px;background:#166534;color:white;font-size:15px}
+button.secondary{background:#e2e8e4;color:#17211b}.panel{background:white;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0001}
+label{display:block;font-size:14px;margin:9px 0 4px}input,select{width:100%;padding:11px;border:1px solid #cbd5ce;border-radius:8px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}
+small{color:#526157}.hidden{display:none}.total{font-size:20px;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>ভাই ভাই এন্টারপ্রাইজ</h1><div>ডিলারশিপ হিসাবের প্রাথমিক সংস্করণ</div></header>
+<main>
+<div class="tabs">
+<button onclick="show('sales')">বিক্রি</button><button class="secondary" onclick="show('shops')">দোকান</button>
+<button class="secondary" onclick="show('products')">পণ্য ও স্টক</button><button class="secondary" onclick="show('report')">রিপোর্ট</button>
+</div>
+<section id="sales" class="panel">
+<h2>নতুন বিক্রি</h2><div class="grid">
+<div><label>বিক্রেতা</label><select id="seller"><option>ব্যবহারকারী ১</option><option>ব্যবহারকারী ২</option></select></div>
+<div><label>দোকান</label><select id="saleShop"></select></div>
+<div><label>পণ্য</label><select id="saleProduct"></select></div>
+<div><label>পরিমাণ</label><input id="qty" type="number" min="1" value="1"></div>
+<div><label>দর (টাকা)</label><input id="price" type="number" min="0"></div>
+<div><label>জমা (টাকা)</label><input id="paid" type="number" min="0" value="0"></div>
+</div><p class="total">মোট: ৳<span id="total">0</span></p>
+<button onclick="addSale()">বিক্রি সংরক্ষণ</button>
+<button class="secondary" onclick="printLast()">মেমো প্রিন্ট</button>
+</section>
+<section id="shops" class="panel hidden"><h2>দোকান যোগ করুন</h2>
+<label>দোকানের নাম</label><input id="shopName" placeholder="দোকানের নাম">
+<label>মোবাইল (ঐচ্ছিক)</label><input id="shopPhone" placeholder="মোবাইল নম্বর">
+<button onclick="addShop()">দোকান সংরক্ষণ</button><div id="shopList"></div></section>
+<section id="products" class="panel hidden"><h2>পণ্য যোগ করুন</h2>
+<div class="grid"><div><label>পণ্যের নাম</label><input id="prodName" placeholder="পণ্যের নাম"></div>
+<div><label>ক্রয়মূল্য</label><input id="buyPrice" type="number" value="0"></div>
+<div><label>বিক্রয়মূল্য</label><input id="sellPrice" type="number" value="0"></div>
+<div><label>প্রারম্ভিক স্টক</label><input id="stock" type="number" value="0"></div></div>
+<button onclick="addProduct()">পণ্য সংরক্ষণ</button><div id="productList"></div></section>
+<section id="report" class="panel hidden"><h2>বিক্রির রিপোর্ট</h2><div id="reportList"></div>
+<button class="secondary" onclick="backup()">ডেটা ব্যাকআপ ডাউনলোড</button><label>ব্যাকআপ ফিরিয়ে আনুন</label><input type="file" id="restoreFile" accept="application/json" onchange="restore(event)"></section>
+</main>
+<script>
+const get=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
+let shops=get('shops',[]), products=get('products',[]), sales=get('sales',[]), lastMemo=null;
+function save(){localStorage.setItem('shops',JSON.stringify(shops));localStorage.setItem('products',JSON.stringify(products));localStorage.setItem('sales',JSON.stringify(sales));render()}
+function show(id){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
+function addShop(){let n=shopName.value.trim();if(!n)return alert('দোকানের নাম লিখুন');shops.push({name:n,phone:shopPhone.value});shopName.value='';shopPhone.value='';save()}
+function addProduct(){let n=prodName.value.trim();if(!n)return alert('পণ্যের নাম লিখুন');products.push({name:n,buy:+buyPrice.value,sell:+sellPrice.value,stock:+stock.value});prodName.value='';save()}
+function addSale(){let s=shops[+saleShop.value],p=products[+saleProduct.value];let q=+qty.value,pr=+price.value,pa=+paid.value;if(!s||!p)return alert('দোকান ও পণ্য যোগ করুন');if(q<1||q>p.stock)return alert('স্টক যথেষ্ট নেই');let item={shop:s.name,product:p.name,qty:q,price:pr,total:q*pr,paid:pa,due:q*pr-pa,seller:seller.value,date:new Date().toLocaleString('bn-BD')};p.stock-=q;sales.push(item);lastMemo=item;save();alert('বিক্রি সংরক্ষণ হয়েছে')}
+function printLast(){if(!lastMemo)return alert('আগে একটি বিক্রি সংরক্ষণ করুন');let x=lastMemo,w=window.open('','_blank');w.document.write(`<h2>ভাই ভাই এন্টারপ্রাইজ</h2><p>দোকান: ${x.shop}</p><p>পণ্য: ${x.product}</p><p>পরিমাণ: ${x.qty}</p><p>দর: ৳${x.price}</p><h3>মোট: ৳${x.total}</h3><p>জমা: ৳${x.paid}</p><p>বাকি: ৳${x.due}</p><p>${x.date}</p>`);w.print()}
+function backup(){let b=new Blob([JSON.stringify({shops,products,sales})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='bhai-bhai-backup.json';a.click()}
+function restore(e){let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);shops=d.shops||[];products=d.products||[];sales=d.sales||[];save();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}catch{alert('ফাইলটি সঠিক নয়')}};r.readAsText(e.target.files[0])}
+function render(){saleShop.innerHTML=shops.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');saleProduct.innerHTML=products.map((x,i)=>`<option value="${i}">${x.name} (স্টক ${x.stock})</option>`).join('');if(products[+saleProduct.value])price.value=products[+saleProduct.value].sell;shopList.innerHTML='<h3>দোকানের তালিকা</h3>'+shops.map(x=>`<p>${x.name} — ${x.phone||''}</p>`).join('');productList.innerHTML='<h3>পণ্যের তালিকা</h3>'+products.map(x=>`<p>${x.name} — স্টক: ${x.stock}, বিক্রয়দর: ৳${x.sell}</p>`).join('');reportList.innerHTML='<p>মোট বিক্রি: ৳'+sales.reduce((a,x)=>a+x.total,0)+'</p>'+sales.slice().reverse().map(x=>`<p>${x.date} | ${x.shop} | ${x.product} × ${x.qty} | ৳${x.total} | বাকি ৳${x.due} | ${x.seller}</p>`).join('')}
+function calc(){let p=products[+saleProduct.value];if(p)price.value=p.sell;total.textContent=(+qty.value)*(+price.value)}
+saleProduct.addEventListener('change',calc);qty.addEventListener('input',calc);price.addEventListener('input',calc);render();calc();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script></body></html>
